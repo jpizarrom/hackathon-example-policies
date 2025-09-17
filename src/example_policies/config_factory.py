@@ -34,6 +34,7 @@ def create_lerobot_config(
     resume_path: str = None,
     policy_kwargs: dict | None = None,
     save_freq: int = 10_000,
+    use_peft: bool = False
 ):
     """Create a Training Configuration for LeRobot Predefined Models
 
@@ -64,6 +65,7 @@ def create_lerobot_config(
         batch_size=batch_size,
         steps=steps,
         save_freq=save_freq,
+        use_peft=use_peft,
     )
     cfg.wandb.enable = enable_wandb
     cfg.wandb.disable_artifact = True
@@ -89,6 +91,7 @@ def create_lerobot_config(
 
 def act_config(
     dataset_root_dir: str,
+    lr: float = 2e-5,
     batch_size: int = 24,
     resume_path: str = None,
     policy_kwargs: dict = None,
@@ -114,9 +117,9 @@ def act_config(
         dataset_root_dir=dataset_root_dir,
         # Training hyperparameters
         batch_size=batch_size,
-        lr=2e-5,
-        steps=800_000,
-        save_freq=10_000,
+        lr=lr,
+        steps=30_000,
+        save_freq=5_000,
         # Enable Weights & Biases for experiment tracking
         enable_wandb=True,
         resume_path=resume_path,
@@ -143,8 +146,12 @@ def smolvla_config(
 
     policy = None
     if pretrained_actions:
-        policy = PreTrainedConfig.from_pretrained("lerobot/smolvla_base")
+        pretrained_path = "lerobot/smolvla_base"
+        policy = PreTrainedConfig.from_pretrained(pretrained_path)
         policy.push_to_hub = False
+
+        # this force lerobot to load the weights from the pretrained_path
+        policy.pretrained_path = pretrained_path
 
     cfg = create_lerobot_config(
         # Model selection: e.g., "act", "diffusion", "pi0", "smolvla"
@@ -223,8 +230,13 @@ def pi0_config(
 ):
     policy = None
     if pretrained_actions:
-        policy = PreTrainedConfig.from_pretrained("lerobot/pi0")
+        pretrained_path = "lerobot/pi0"
+        policy = PreTrainedConfig.from_pretrained(pretrained_path)
         policy.push_to_hub = False
+        
+        # this force lerobot to load the weights from the pretrained_path
+        policy.pretrained_path = pretrained_path
+
     cfg = create_lerobot_config(
         # Model selection: e.g., "act", "diffusion", "pi0", "smolvla"
         model_name="pi0",
@@ -243,6 +255,45 @@ def pi0_config(
             "chunk_size": 30,
             "n_action_steps": 30,
         },
+    )
+
+    return cfg
+
+def pi05_openpi_config(
+    dataset_root_dir: str,
+    batch_size: int = 1,
+    resume_path: str = None,
+    pretrained_actions: bool = False,
+):
+    policy = None
+    if pretrained_actions:
+        pretrained_path = "pepijn223/pi05_base_fp32"
+        policy = PreTrainedConfig.from_pretrained(pretrained_path)
+        policy.push_to_hub = False
+
+        # this force lerobot to load the weights from the pretrained_path
+        policy.pretrained_path = pretrained_path
+
+    cfg = create_lerobot_config(
+        # Model selection: e.g., "act", "diffusion", "pi0", "smolvla"
+        model_name="pi0.5_openpi",
+        dataset_root_dir=dataset_root_dir,
+        pretrained_config=policy,
+        # Training hyperparameters
+        batch_size=batch_size,
+        lr=2.5e-5,
+        steps=100_000,
+        save_freq=10_000,
+        # Enable Weights & Biases for experiment tracking
+        enable_wandb=True,
+        resume_path=resume_path,
+        # Additional Policy Keywords
+        policy_kwargs={
+            "chunk_size": 30,
+            "n_action_steps": 30,
+        },
+        use_peft=True,
+        # perf=
     )
 
     return cfg

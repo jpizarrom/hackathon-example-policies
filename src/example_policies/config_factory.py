@@ -289,8 +289,8 @@ def pi05_openpi_config(
         resume_path=resume_path,
         # Additional Policy Keywords
         policy_kwargs={
-            "chunk_size": 30,
-            "n_action_steps": 30,
+            "chunk_size": 10,
+            "n_action_steps": 10,
         },
         use_peft=True,
         # perf=
